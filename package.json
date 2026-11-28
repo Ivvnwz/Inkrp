@@ -1,0 +1,20 @@
+{
+  "name": "inkrp",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n web,api -c cyan,magenta \"npm run dev -w @inkrp/web\" \"npm run dev -w @inkrp/api\"",
+    "build": "npm run build -w @inkrp/web && npm run build -w @inkrp/api",
+    "typecheck": "npm run typecheck -w @inkrp/web && npm run typecheck -w @inkrp/api",
+    "test": "npm run test -w @inkrp/api",
+    "db:generate": "npm run prisma:generate -w @inkrp/api",
+    "db:migrate": "npm run prisma:migrate -w @inkrp/api",
+    "db:deploy": "npm run prisma:deploy -w @inkrp/api",
+    "db:studio": "npm run prisma:studio -w @inkrp/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}

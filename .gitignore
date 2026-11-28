@@ -1,0 +1,18 @@
+# Dependencias y artefactos de build
+node_modules/
+dist/
+*.tsbuildinfo
+coverage/
+
+# Subidas locales generadas en desarrollo
+apps/api/uploads/
+
+# Secretos y configuración local (las plantillas .env.example sí se versionan)
+.env
+.env.*
+!.env.example
+
+# Sistema y logs
+*.log
+.DS_Store
+Thumbs.db
