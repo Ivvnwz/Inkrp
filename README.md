@@ -10,7 +10,7 @@ Plataforma social personalizable y autoalojada.
 - **Descubrimiento:** Home y Explorar con búsqueda, filtros por intereses, orden por recientes/seguidores/compatibilidad/aleatorio, paginación y recomendaciones por intereses compartidos.
 - **Interacción social:** seguir y dejar de seguir, listas paginadas de seguidores y siguiendo, publicaciones propias, feed de cuentas seguidas, comentarios y libro de visitas.
 - **Operación y seguridad:** Docker Compose (PostgreSQL + API + web con Nginx), migraciones Prisma, healthcheck con PostgreSQL, Helmet/CSP, CORS de origen exacto, límites de peticiones y validación de URLs, colores CSS y tamaños de configuración.
-- **Aún no implementado:** `/discover`, `/messages` y `/settings` son pantallas de marcador de posición; `/communities` usa datos de ejemplo sin backend. No hay mensajería real, comunidades persistentes ni tiempo real (socket.io se inicializa pero no registra eventos). Los bloques `HeaderBlock`, `DividerBlock` y `CardBlock` ya se pueden añadir desde el editor, pero el renderizador público todavía no los muestra.
+- **Aún no implementado:** `/discover`, `/messages` y `/settings` son pantallas de marcador de posición; `/communities` usa datos de ejemplo sin backend. No hay mensajería real, comunidades persistentes ni tiempo real (socket.io se inicializa pero no registra eventos).
 
 ## Desarrollo local
 

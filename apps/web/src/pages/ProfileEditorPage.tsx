@@ -350,7 +350,7 @@ export function ProfileEditorPage() {
           : type === "LinkBlock"
             ? { title: "Link", text: "", url: "" }
           : type === "InterestBlock"
-            ? { title: "Interests", items: [] }
+            ? { title: "Interests", items: data.interests.map(({ name }) => name) }
           : type.includes("Collection")
             ? { title: element?.label ?? "Collection", text: "", items: [] }
           : type === "DividerBlock"
@@ -477,6 +477,12 @@ export function ProfileEditorPage() {
       );
       return { ...current, profile: { ...current.profile, blocks } };
     });
+  }
+
+  function updateNumericBlockConfig(index: number, field: string, value: string, min: number, max: number) {
+    const numericValue = Number(value);
+    if (!Number.isFinite(numericValue)) return;
+    updateBlockConfig(index, { [field]: Math.max(min, Math.min(max, numericValue)) });
   }
 
   function setBlockColorsEnabled(index: number, enabled: boolean) {
@@ -1075,10 +1081,10 @@ export function ProfileEditorPage() {
                 />
               </label>
               <div className="profile-transform-grid">
-                <label>X (%)<input type="number" min="0" max={100 - (selectedLayout?.width ?? 4)} step="0.5" value={selectedLayout?.x ?? 0} onChange={(event) => updateBlockConfig(index, { layoutX: Number(event.target.value) })} /></label>
-                <label>Y (%)<input type="number" min="0" max={100 - (selectedLayout?.height ?? 2)} step="0.5" value={selectedLayout?.y ?? 0} onChange={(event) => updateBlockConfig(index, { layoutY: Number(event.target.value) })} /></label>
-                <label>Ancho (%)<input type="number" min="4" max={100 - (selectedLayout?.x ?? 0)} step="0.5" value={selectedLayout?.width ?? 46} onChange={(event) => updateBlockConfig(index, { layoutWidth: Number(event.target.value) })} /></label>
-                <label>Alto (%)<input type="number" min="2" max={100 - (selectedLayout?.y ?? 0)} step="0.5" value={selectedLayout?.height ?? 20} onChange={(event) => updateBlockConfig(index, { layoutHeight: Number(event.target.value) })} /></label>
+                <label>X (%)<input type="number" min="0" max={100 - (selectedLayout?.width ?? 4)} step="0.5" value={selectedLayout?.x ?? 0} onChange={(event) => updateNumericBlockConfig(index, "layoutX", event.target.value, 0, 100 - (selectedLayout?.width ?? 4))} /></label>
+                <label>Y (%)<input type="number" min="0" max={100 - (selectedLayout?.height ?? 2)} step="0.5" value={selectedLayout?.y ?? 0} onChange={(event) => updateNumericBlockConfig(index, "layoutY", event.target.value, 0, 100 - (selectedLayout?.height ?? 2))} /></label>
+                <label>Ancho (%)<input type="number" min="4" max={100 - (selectedLayout?.x ?? 0)} step="0.5" value={selectedLayout?.width ?? 46} onChange={(event) => updateNumericBlockConfig(index, "layoutWidth", event.target.value, 4, 100 - (selectedLayout?.x ?? 0))} /></label>
+                <label>Alto (%)<input type="number" min="2" max={100 - (selectedLayout?.y ?? 0)} step="0.5" value={selectedLayout?.height ?? 20} onChange={(event) => updateNumericBlockConfig(index, "layoutHeight", event.target.value, 2, 100 - (selectedLayout?.y ?? 0))} /></label>
               </div>
               <label>
                 Rotación ({selectedLayout?.rotation ?? 0}°)
@@ -1135,8 +1141,8 @@ export function ProfileEditorPage() {
                     <input type="range" min="12" max="36" value={boundedConfigValue(block.config.fontSize, 16, 12, 36)} onChange={(event) => updateBlockConfig(index, { fontSize: Number(event.target.value) })} />
                   </label>
                   <div className="profile-transform-grid">
-                    <label>Line height<input type="number" min="0.8" max="3" step="0.1" value={boundedConfigValue(block.config.lineHeight, 1.55, 0.8, 3)} onChange={(event) => updateBlockConfig(index, { lineHeight: Number(event.target.value) })} /></label>
-                    <label>Letter spacing<input type="number" min="-2" max="10" step="0.1" value={boundedConfigValue(block.config.letterSpacing, 0, -2, 10)} onChange={(event) => updateBlockConfig(index, { letterSpacing: Number(event.target.value) })} /></label>
+                    <label>Line height<input type="number" min="0.8" max="3" step="0.1" value={boundedConfigValue(block.config.lineHeight, 1.55, 0.8, 3)} onChange={(event) => updateNumericBlockConfig(index, "lineHeight", event.target.value, 0.8, 3)} /></label>
+                    <label>Letter spacing<input type="number" min="-2" max="10" step="0.1" value={boundedConfigValue(block.config.letterSpacing, 0, -2, 10)} onChange={(event) => updateNumericBlockConfig(index, "letterSpacing", event.target.value, -2, 10)} /></label>
                   </div>
                   <label>Text alignment
                     <select value={block.config.align === "center" || block.config.align === "right" ? block.config.align : "left"} onChange={(event) => updateBlockConfig(index, { align: event.target.value })}>
@@ -1217,16 +1223,22 @@ export function ProfileEditorPage() {
               )}
               {block.type === "InterestBlock" && (
                 <div className="editor-interest-list">
-                  {availableInterests.map((interest) => (
-                    <button
-                      key={interest.id}
-                      disabled={interestBusy}
-                      className={data.interests.some(({ id }) => id === interest.id) ? "chip active" : "chip"}
-                      onClick={() => void toggleInterest(interest)}
-                    >
-                      {interest.name}
-                    </button>
-                  ))}
+                  {availableInterests.map((interest) => {
+                    const items = Array.isArray(block.config.items)
+                      ? block.config.items.filter((item): item is string => typeof item === "string")
+                      : [];
+                    const included = items.includes(interest.name);
+                    return (
+                      <button
+                        key={interest.id}
+                        type="button"
+                        className={included ? "chip active" : "chip"}
+                        onClick={() => updateBlockConfig(index, { items: included ? items.filter((item) => item !== interest.name) : [...items, interest.name] })}
+                      >
+                        {interest.name}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
               {["VideoBlock", "MusicBlock", "LinkBlock", "SocialLinksBlock"].includes(block.type) && (

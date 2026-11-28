@@ -120,6 +120,11 @@ function blockAppearance(config: Record<string, unknown>): CSSProperties {
   if (typeof config.borderRadius === "number" && Number.isFinite(config.borderRadius)) {
     style.borderRadius = `${Math.max(0, Math.min(24, config.borderRadius))}px`;
   }
+  if (typeof config.opacity === "number" && Number.isFinite(config.opacity)) {
+    style.opacity = Math.max(0, Math.min(1, config.opacity));
+  }
+  if (config.shadow === "soft") style.boxShadow = "0 6px 18px rgba(0,0,0,.24)";
+  if (config.shadow === "strong") style.boxShadow = "0 12px 32px rgba(0,0,0,.42)";
   return style;
 }
 
@@ -147,6 +152,8 @@ export function ProfileBlockContent({ block }: { block: ProfileBlock }) {
     fontSize: `${fontSize}px`,
     fontWeight: block.config.fontWeight === "bold" ? 700 : 400,
     fontStyle: block.config.italic === true ? "italic" : "normal",
+    lineHeight: typeof block.config.lineHeight === "number" ? Math.max(0.8, Math.min(3, block.config.lineHeight)) : undefined,
+    letterSpacing: typeof block.config.letterSpacing === "number" ? `${Math.max(-2, Math.min(10, block.config.letterSpacing))}px` : undefined,
   };
   const textLines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
   const textLink = safeExternalUrl(typeof block.config.linkUrl === "string" ? block.config.linkUrl : "");
@@ -158,10 +165,20 @@ export function ProfileBlockContent({ block }: { block: ProfileBlock }) {
       ? <ol className="formatted-text-list" style={textStyle}>{textLines.map((line, index) => <li key={index}>{line}</li>)}</ol>
       : <ul className="formatted-text-list" style={textStyle}>{textLines.map((line, index) => <li key={index}>{line}</li>)}</ul>
     : <p className="formatted-text-paragraph" style={textStyle}>{text || "Write something about yourself."}</p>;
+  const items = Array.isArray(block.config.items)
+    ? block.config.items.filter((item): item is string => typeof item === "string")
+    : [];
 
   switch (block.type) {
+    case "ProfileHeader":
+    case "HeaderBlock":
+      return <section className="profile-block profile-header-block" style={appearanceStyle}><h2 style={textStyle}>{text || title || "Your heading"}</h2></section>;
     case "TextBlock":
       return <section className="profile-block text-block" style={appearanceStyle}>{title && <h3>{title}</h3>}{textContent}{textLink && <a className="block-link" href={textLink} target="_blank" rel="noreferrer">{textLinkLabel}</a>}</section>;
+    case "CardBlock":
+      return <section className="profile-block custom-profile-card" style={appearanceStyle}>{title && <h3>{title}</h3>}<p style={textStyle}>{text || "Add card content."}</p></section>;
+    case "DividerBlock":
+      return <hr className="profile-block profile-block-divider" style={{ borderColor: typeof block.config.backgroundColor === "string" ? block.config.backgroundColor : undefined, opacity: typeof block.config.opacity === "number" ? Math.max(0, Math.min(1, block.config.opacity)) : 1 }} />;
     case "QuoteBlock":
       return <section className="profile-block quote-block" style={appearanceStyle}>{title && <h3>{title}</h3>}<blockquote style={textStyle}>{text || "A thought worth keeping."}</blockquote>{textLink && <a className="block-link" href={textLink} target="_blank" rel="noreferrer">{textLinkLabel}</a>}</section>;
     case "ImageBlock":
@@ -198,9 +215,13 @@ export function ProfileBlockContent({ block }: { block: ProfileBlock }) {
     case "MusicBlock": {
       const directAudio = directMediaUrl(url, "audio");
       const embed = spotifyEmbedUrl(url);
+      const musicCaption = [block.config.songName, block.config.artist]
+        .filter((value): value is string => typeof value === "string" && value.trim().length > 0)
+        .join(" · ");
       return (
         <section className="profile-block" style={appearanceStyle}>
           <h3>{title || "Music"}</h3>
+          {musicCaption && <p className="profile-music-caption">{musicCaption}</p>}
           {directAudio
             ? <audio className="profile-media-player" src={directAudio} controls preload="metadata">Your browser does not support audio playback.</audio>
             : embed
@@ -212,11 +233,11 @@ export function ProfileBlockContent({ block }: { block: ProfileBlock }) {
     case "GameCollectionBlock":
     case "AnimeCollectionBlock":
     case "MovieCollectionBlock":
-      return <section className="profile-block" style={appearanceStyle}><h3>{title || block.type.replace("CollectionBlock", "")}</h3><p>{text || "Add items to this collection."}</p></section>;
+      return <section className="profile-block" style={appearanceStyle}><h3>{title || block.type.replace("CollectionBlock", "")}</h3>{text && <p>{text}</p>}{items.length ? <ul className="profile-collection-items">{items.map((item, index) => <li key={`${item}-${index}`}>{item}</li>)}</ul> : !text && <p>Add items to this collection.</p>}</section>;
     case "LinkBlock":
       return <section className="profile-block" style={appearanceStyle}><h3>{title || "Link"}</h3>{url ? <a className="block-link" href={url} target="_blank" rel="noreferrer">{text || url}</a> : <p>No link added.</p>}</section>;
     case "InterestBlock":
-      return null;
+      return <section className="profile-block" style={appearanceStyle}><h3>{title || "Interests"}</h3>{items.length ? <div className="personal-profile-interests">{items.map((item, index) => <span key={`${item}-${index}`}>{item}</span>)}</div> : <p>Add interest labels in the inspector.</p>}</section>;
     case "SocialLinksBlock":
       return <section className="profile-block" style={appearanceStyle}><h3>{title || "Social links"}</h3>{url ? <a className="block-link" href={url} target="_blank" rel="noreferrer">{text || url}</a> : <p>Add a social profile.</p>}</section>;
     default:
